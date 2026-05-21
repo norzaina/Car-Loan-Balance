@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Pinjaman Kenderaan</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f4f6f9;
+    color: #1a1a2e;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 2rem; }
+  header h1 { font-size: 1.8rem; font-weight: 700; color: #0d3b6e; margin-bottom: 4px; }
+  header p { font-size: 13px; color: #666; }
+  .badge-method {
+    display: inline-block; margin-top: 8px;
+    background: #e6f1fb; color: #0c447c;
+    padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  .card-title {
+    font-size: 14px; font-weight: 600; color: #0d3b6e;
+    margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title svg { width: 18px; height: 18px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1rem; }
+  @media (max-width: 700px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 400px) { .grid-4 { grid-template-columns: 1fr 1fr; } }
+
+  .field-label { font-size: 12px; color: #666; display: block; margin-bottom: 5px; }
+  .input-group { display: flex; align-items: stretch; }
+  .input-prefix, .input-suffix {
+    background: #f4f6f9; border: 1px solid #d1d9e0;
+    padding: 0 10px; font-size: 13px; color: #555;
+    display: flex; align-items: center;
+  }
+  .input-prefix { border-right: none; border-radius: 8px 0 0 8px; }
+  .input-suffix { border-left: none; border-radius: 0 8px 8px 0; }
+  .input-group input {
+    flex: 1; border: 1px solid #d1d9e0; border-radius: 0;
+    padding: 0 10px; height: 38px; font-size: 14px;
+    color: #1a1a2e; outline: none; background: #fff;
+  }
+  .input-group input:focus { border-color: #185fa5; }
+  .input-only input {
+    width: 100%; border: 1px solid #d1d9e0; border-radius: 8px;
+    padding: 0 10px; height: 38px; font-size: 14px;
+    color: #1a1a2e; outline: none; background: #fff;
+  }
+
+  .metric {
+    background: #f8fafc; border-radius: 10px;
+    padding: 1rem; border: 1px solid #e2e8f0;
+  }
+  .metric-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .metric-val { font-size: 18px; font-weight: 700; color: #1a1a2e; }
+  .metric-val.blue { color: #185fa5; }
+  .metric-val.green { color: #1d9e75; }
+  .metric-val.amber { color: #ba7517; }
+
+  .tab-bar { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .tab {
+    padding: 6px 16px; border-radius: 8px;
+    border: 1px solid #d1d9e0; background: transparent;
+    cursor: pointer; font-size: 13px; color: #555;
+    transition: all 0.15s;
+  }
+  .tab:hover { background: #f4f6f9; }
+  .tab.active {
+    background: #0d3b6e; color: #fff;
+    border-color: #0d3b6e; font-weight: 500;
+  }
+
+  .legend { display: flex; gap: 20px; margin-bottom: 12px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #555; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  .scroll-table { max-height: 340px; overflow-y: auto; border-radius: 8px; border: 1px solid #e2e8f0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    position: sticky; top: 0; background: #f4f6f9;
+    text-align: left; padding: 8px 10px; color: #555;
+    font-weight: 600; border-bottom: 1px solid #e2e8f0; z-index: 1;
+  }
+  td { padding: 6px 10px; border-bottom: 1px solid #f0f0f0; color: #1a1a2e; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #fafbfd; }
+
+  .badge-amber { background: #faeeda; color: #854f0b; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; }
+  .badge-green { background: #eaf3de; color: #3b6d11; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; }
+
+  footer { text-align: center; margin-top: 1.5rem; font-size: 11px; color: #aaa; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>🚗 Kalkulator Pinjaman Kenderaan</h1>
+    <p>Pengiraan ansuran bulanan dengan kaedah faedah baki berkurangan</p>
+    <span class="badge-method">Reducing Balance Method</span>
+  </header>
+
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0d3b6e" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+      Maklumat Pinjaman
+    </div>
+    <div class="grid-2">
+      <div>
+        <label class="field-label" for="harga">Harga kenderaan</label>
+        <div class="input-group">
+          <span class="input-prefix">RM</span>
+          <input type="number" id="harga" value="80000" min="1000" step="1000" oninput="kira()">
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="deposit">Deposit / bayaran pendahuluan</label>
+        <div class="input-group">
+          <span class="input-prefix">RM</span>
+          <input type="number" id="deposit" value="8000" min="0" step="500" oninput="kira()">
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="kadar">Kadar faedah setahun</label>
+        <div class="input-group">
+          <input type="number" id="kadar" value="3.5" min="0.1" max="30" step="0.1" oninput="kira()">
+          <span class="input-suffix">% / tahun</span>
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="tempoh">Tempoh pinjaman</label>
+        <div class="input-group">
+          <input type="number" id="tempoh" value="7" min="1" max="9" step="1" oninput="kira()">
+          <span class="input-suffix">tahun</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-4" id="metrics"></div>
+
+  <div class="card">
+    <div class="tab-bar">
+      <button class="tab active" onclick="tukarTab('carta',this)">📊 Carta Amortisasi</button>
+      <button class="tab" onclick="tukarTab('jadual',this)">📋 Jadual Bulanan</button>
+      <button class="tab" onclick="tukarTab('ringkasan',this)">📅 Ringkasan Tahunan</button>
+    </div>
+
+    <div id="tab-carta">
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#185fa5;"></span>Baki pinjaman</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#1d9e75; border:2px dashed #1d9e75; background:transparent;"></span>Prinsipal/bulan</span>
+        <span class="legend-item"><span class="legend-dot" style="background:transparent; border:2px dashed #ba7517;"></span>Faedah/bulan</span>
+      </div>
+      <div style="position: relative; width: 100%; height: 300px;">
+        <canvas id="myChart" role="img" aria-label="Carta amortisasi pinjaman kenderaan">Carta amortisasi pinjaman.</canvas>
+      </div>
+    </div>
+
+    <div id="tab-jadual" style="display:none;">
+      <div class="scroll-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Bulan</th>
+              <th>Bayaran (RM)</th>
+              <th>Prinsipal (RM)</th>
+              <th>Faedah (RM)</th>
+              <th>Baki (RM)</th>
+            </tr>
+          </thead>
+          <tbody id="jadual-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-ringkasan" style="display:none;">
+      <div class="scroll-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Tahun</th>
+              <th>Jumlah Bayaran (RM)</th>
+              <th>Jumlah Prinsipal (RM)</th>
+              <th>Jumlah Faedah (RM)</th>
+              <th>Baki Akhir (RM)</th>
+            </tr>
+          </thead>
+          <tbody id="ringkasan-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Pengiraan menggunakan kaedah Reducing Balance (Baki Berkurangan) &bull; Untuk rujukan sahaja
+  </footer>
+</div>
+
+<script>
+let chartInstance = null;
+let jadualData = [];
+
+function fmt(n) {
+  return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function fmtK(n) {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function kira() {
+  const harga = parseFloat(document.getElementById('harga').value) || 0;
+  const deposit = parseFloat(document.getElementById('deposit').value) || 0;
+  const kadarTahun = parseFloat(document.getElementById('kadar').value) || 0;
+  const tempohTahun = parseFloat(document.getElementById('tempoh').value) || 1;
+
+  const prinsipal = harga - deposit;
+  const kadarBulan = kadarTahun / 100 / 12;
+  const nBulan = Math.round(tempohTahun * 12);
+
+  if (prinsipal <= 0 || nBulan <= 0 || kadarBulan <= 0) return;
+
+  const bayaranBulan = prinsipal * (kadarBulan * Math.pow(1 + kadarBulan, nBulan)) / (Math.pow(1 + kadarBulan, nBulan) - 1);
+
+  let baki = prinsipal;
+  let jumlahInterest = 0;
+  jadualData = [];
+
+  for (let i = 1; i <= nBulan; i++) {
+    const intBulan = baki * kadarBulan;
+    const prinBulan = bayaranBulan - intBulan;
+    baki = Math.max(0, baki - prinBulan);
+    jumlahInterest += intBulan;
+    jadualData.push({ bulan: i, bayaran: bayaranBulan, prinsipal: prinBulan, interest: intBulan, baki: baki });
+  }
+
+  const jumlahBayar = bayaranBulan * nBulan;
+  const pctFaedah = (jumlahInterest / jumlahBayar * 100).toFixed(1);
+
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric">
+      <div class="metric-label">Jumlah pinjaman</div>
+      <div class="metric-val">RM ${fmtK(prinsipal)}</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Ansuran bulanan</div>
+      <div class="metric-val blue">RM ${fmt(bayaranBulan)}</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Jumlah faedah</div>
+      <div class="metric-val amber">RM ${fmtK(jumlahInterest)}</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Jumlah keseluruhan</div>
+      <div class="metric-val">RM ${fmtK(jumlahBayar)}</div>
+    </div>
+  `;
+
+  updateJadual();
+  updateRingkasan();
+  updateCarta();
+}
+
+function updateJadual() {
+  document.getElementById('jadual-body').innerHTML = jadualData.map(r => `
+    <tr>
+      <td>${r.bulan}</td>
+      <td>${fmt(r.bayaran)}</td>
+      <td><span class="badge-green">${fmt(r.prinsipal)}</span></td>
+      <td><span class="badge-amber">${fmt(r.interest)}</span></td>
+      <td>${fmt(r.baki)}</td>
+    </tr>
+  `).join('');
+}
+
+function updateRingkasan() {
+  const years = {};
+  jadualData.forEach(r => {
+    const yr = Math.ceil(r.bulan / 12);
+    if (!years[yr]) years[yr] = { bayaran: 0, prinsipal: 0, interest: 0, baki: 0 };
+    years[yr].bayaran += r.bayaran;
+    years[yr].prinsipal += r.prinsipal;
+    years[yr].interest += r.interest;
+    years[yr].baki = r.baki;
+  });
+  document.getElementById('ringkasan-body').innerHTML = Object.entries(years).map(([yr, d]) => `
+    <tr>
+      <td><strong>Tahun ${yr}</strong></td>
+      <td>${fmt(d.bayaran)}</td>
+      <td><span class="badge-green">${fmt(d.prinsipal)}</span></td>
+      <td><span class="badge-amber">${fmt(d.interest)}</span></td>
+      <td>${fmt(d.baki)}</td>
+    </tr>
+  `).join('');
+}
+
+function updateCarta() {
+  const canvas = document.getElementById('myChart');
+  const baki = jadualData.map(r => parseFloat(r.baki.toFixed(2)));
+  const interest = jadualData.map(r => parseFloat(r.interest.toFixed(2)));
+  const prinsipal = jadualData.map(r => parseFloat(r.prinsipal.toFixed(2)));
+
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+  chartInstance = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: jadualData.map(r => r.bulan),
+      datasets: [
+        {
+          label: 'Baki pinjaman',
+          data: baki,
+          borderColor: '#185fa5',
+          backgroundColor: 'rgba(24,95,165,0.08)',
+          borderWidth: 2.5,
+          fill: true,
+          pointRadius: 0,
+          tension: 0.3
+        },
+        {
+          label: 'Prinsipal/bulan',
+          data: prinsipal,
+          borderColor: '#1d9e75',
+          backgroundColor: 'transparent',
+          borderWidth: 1.5,
+          pointRadius: 0,
+          tension: 0.3,
+          borderDash: [5, 4]
+        },
+        {
+          label: 'Faedah/bulan',
+          data: interest,
+          borderColor: '#ba7517',
+          backgroundColor: 'transparent',
+          borderWidth: 1.5,
+          pointRadius: 0,
+          tension: 0.3,
+          borderDash: [2, 4]
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ctx.dataset.label + ': RM ' + ctx.parsed.y.toFixed(2)
+          }
+        }
+      },
+      scales: {
+        x: {
+          title: { display: true, text: 'Bulan ke-', font: { size: 11 } },
+          ticks: { maxTicksLimit: 12, color: '#888' },
+          grid: { color: '#f0f0f0' }
+        },
+        y: {
+          title: { display: true, text: 'Jumlah (RM)', font: { size: 11 } },
+          ticks: {
+            color: '#888',
+            callback: v => 'RM ' + (v >= 1000 ? (v/1000).toFixed(0)+'k' : v)
+          },
+          grid: { color: '#f0f0f0' }
+        }
+      }
+    }
+  });
+}
+
+function tukarTab(nama, btn) {
+  ['carta','jadual','ringkasan'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = 'none';
+  });
+  document.getElementById('tab-' + nama).style.display = 'block';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+kira();
+</script>
+</body>
+</html>
